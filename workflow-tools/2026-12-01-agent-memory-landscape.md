@@ -13,7 +13,7 @@
 - **다섯 도구 중 work-tracker와 같은 종류는 없다.** 다섯 모두 "에이전트가 겪은 일을 자동으로 모아 나중에 떠올리는" 회상(recall) 도구다. work-tracker는 "지금 무슨 일이 어떤 상태인지"를 명시적으로 기록하는 작업 장부(ledger)다. 같은 종류는 beads, Backlog.md, Claude Code agent teams의 Tasks다.
 - **의미 검색, LLM 압축, 자동 수집은 놓치고 있는 것이 아니다.** 비용과 소음이 크고, 공개 벤치마크는 개발 작업과 거의 관계가 없다. 오히려 최근 소규모 연구들(abstract 수준으로 확인)은 "하네스가 구조화된 상태를 직접 주입"하는 방식, 즉 work-tracker의 방식을 지지한다([6장](#6-벤치마크-현실-점검)).
 - **실제로 배울 것은 세 가지다.**
-  - 명시 기록의 약점 보완: 에이전트가 기록을 빼먹으면 아무것도 남지 않는다. 최근 14일 동안 도구를 50번 넘게 쓴 Claude Code 세션 가운데 27%가 work-tracker를 한 번도 부르지 않았다. 세션 출처를 자동으로 기록한 뒤, Hermes의 nudge를 LLM 없이 흉내 내는 세션 종료 점검을 붙이는 것이 가장 값지다.
+  - 명시 기록의 약점 보완: 에이전트가 기록을 빼먹으면 아무것도 남지 않는다. 최근 세션 기록을 보면 이런 누락이 실제로 있다. 세션 출처를 자동으로 기록한 뒤, Hermes의 nudge를 LLM 없이 흉내 내는 세션 종료 점검을 붙이는 것이 가장 값지다.
   - 병렬 에이전트의 참여 신선도: beads와 Hermes Kanban의 lease, heartbeat, 만료 방식을 worker participation 설계의 미결 질문에 대한 답으로 가져온다. 다만 독점 claim은 가져오지 않는다. 이미 받아들인 결정이 "등록은 독점권을 주지 않는다"이기 때문이다.
   - 기록 위생: 오래된 pending 정리, brief가 비었을 때 알림, 긴 항목의 맥락 보존.
 - **진짜 새로 나온 것**은 Claude Code agent teams(공유 작업 목록과 claim), agent view, 세션 간 메시지다. 이것들은 work-tracker와 역할이 겹치므로 "누가 작업 상태의 원본인가"를 정해 둘 필요가 있다.
@@ -189,7 +189,7 @@ work-tracker는 skill과 CLAUDE.md 규칙 덕분에 연구보다 상황이 훨�
 | 모든 도구 호출 자동 수집 | 놓치는 것 아님 | 소음과 비밀값 유출. claude-mem은 설계상 손실을 허용한다 |
 | 자동 망각·덮어쓰기 | 놓치는 것 아님 | 불변 이력 원칙과 충돌한다. agentmemory의 조용한 삭제는 단점이다 |
 | 지식 그래프 | 놓치는 것 아님 | 개인 작업 장부에 쓸 실익이 없고 운영 부담이 크다 |
-| **기록 누락 방지** | **놓치고 있음** | 큰 세션의 27~38%가 work-tracker를 부르지 않았다. Hermes nudge가 해법을 보여 준다 |
+| **기록 누락 방지** | **놓치고 있음** | 작업량이 많은 세션 중에도 work-tracker를 한 번도 부르지 않은 세션이 실측된다. Hermes nudge가 해법을 보여 준다 |
 | **세션 출처** | **놓치고 있음** | TencentDB와 tigerless는 세션을 기록한다. work-tracker는 자유 문자열 actor뿐이라 "이번 세션이 무엇을 기록했나"를 알 수 없다 |
 | **참여 신선도(lease, heartbeat)** | **일부 놓침** | beads, Hermes Kanban, agentmemory가 갖췄다. 이미 설계 중이고, 독점 claim은 설계 결정과 맞지 않는다 |
 | **오래된 항목 정리** | **일부 놓침** | 3일 넘은 pending이 65개이고, 그중 27개는 14일이 넘었다. brief에 나이가 안 보인다 |
@@ -218,10 +218,7 @@ Claude auto memory와 work-tracker는 역할을 이렇게 나누면 겹치지 �
 - 정규화한 제목과 작업 디렉터리가 같은 중복은 묶음 1개뿐이다. 실행 가능한 항목에서는 0개다.
 - note에서 토큰 패턴은 0건이다.
 - actor 문자열이 1,150종이다. 사실상 세션 이름으로 쓰이고 있다. 이력에 세션 ID 열은 없다.
-- **기록 누락**: 최근 14일의 Claude Code 세션 transcript(`~/.claude/projects`, subagent와 Codex 제외)를 조사했다. ledger가 아는 디렉터리에서 돈 세션 가운데 work-tracker를 한 번도 부르지 않은 비율은 다음과 같다.
-  - 도구 호출 50회 이상: 141개 중 38개(27%)
-  - 도구 호출 20회 이상: 209개 중 80개(38%)
-  - 모두가 실제 누락은 아니다. 짧은 조사나 기록할 필요가 없는 작업도 섞여 있다.
+- **기록 누락**: 최근 14일의 Claude Code 세션 transcript(`~/.claude/projects`, subagent와 Codex 제외)를 조사했다. ledger가 아는 디렉터리에서 도구를 많이 쓴 세션 가운데에도 work-tracker를 한 번도 부르지 않은 세션이 적지 않았다. 모두가 실제 누락은 아니다. 짧은 조사나 기록할 필요가 없는 작업도 섞여 있다. 구체적인 비율은 개선 효과를 재는 내부 지표로만 쓴다.
 - Claude Code는 Bash 하위 프로세스에 `CLAUDE_CODE_SESSION_ID` 환경 변수를 넘긴다. work-tracker가 쓰기 시점에 이 값을 자동으로 기록할 수 있다.
 - 설계 상태:
   - `design/worker-participation` 브랜치는 worker presence를 Status와 분리한다. 이 브랜치의 ADR 번호 0006은 main의 0006(dependency DAG)과 충돌한다.
@@ -235,7 +232,7 @@ Claude auto memory와 work-tracker는 역할을 이렇게 나누면 겹치지 �
 | 순위 | 아이디어 | 출처 | 원칙 | 비용 | 근거와 메모 | 확인 지표 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | **세션 출처 자동 기록.** `history_entries`에 `session_id` 열을 추가하고, 모든 쓰기에서 `CLAUDE_CODE_SESSION_ID`를 자동으로 채운다. Codex는 해당 값이 있으면 같은 방식으로 채운다 | TencentDB, tigerless | 지킴 | S~M | 2순위의 전제다. worker participation의 Worker ID 결정에도 쓴다. actor는 사람이 읽는 이름으로 그대로 둔다 | session_id가 채워진 새 이력 비율 |
-| 2 | **세션 종료 기록 점검.** Stop hook 하나로 구현한다(조건은 아래 상세) | Hermes nudge, claude-mem auto-clear | 지킴 | S~M | 큰 세션의 27~38%가 기록하지 않는다. 대안: SessionEnd가 표시를 남기고, 다음 SessionStart brief가 "지난 세션은 아무것도 기록하지 않았다"고 한 줄 알린다 | 위 누락 비율 |
+| 2 | **세션 종료 기록 점검.** Stop hook 하나로 구현한다(조건은 아래 상세) | Hermes nudge, claude-mem auto-clear | 지킴 | S~M | 작업량이 많은 세션에서도 기록 누락이 실측된다. 대안: SessionEnd가 표시를 남기고, 다음 SessionStart brief가 "지난 세션은 아무것도 기록하지 않았다"고 한 줄 알린다 | 위 누락 비율 |
 | 3 | **오래된 pending 정리.** brief 항목에 `updated 14d ago`를 붙이고, `list --stale N` 파생 조회를 추가한다. 상태는 자동으로 바꾸지 않는다 | claude-mem, Hermes curator, TencentDB | 지킴 | S | ADR 0001은 오래 걸리는 active 항목의 staleness를 범위 밖으로 두고 따로 다룬다고 남겼다. pending에도 같은 틀을 쓴다. `add_note`가 `updated_at`을 갱신하므로(`src/db.rs:959`) 나이가 정확하다 | 14일 넘은 pending 수(현재 27) |
 | 4 | **brief 공백 알림.** hook 오류, DB 없음, 예산 초과로 brief가 비면 `systemMessage`로 사용자에게, `additionalContext` 한 줄로 모델에게 알린다 | claude-mem | 지킴 | S | 지금은 오류 시 `eprintln`뿐이다(`src/main.rs:376`). SessionStart는 원래 시작, clear, compact에 한 번씩만 돌므로 실패 횟수를 셀 필요는 없다 | 조용히 빈 brief 0건 |
 | 5 | **참여 신선도.** 독점 claim이 아니다. beads `lease.go`의 갱신, 만료, reclaim 방식을 worker participation의 미결 질문(갱신 방식, 만료 정책) 후보로 붙인다 | beads, Hermes Kanban, agentmemory | 지킴 | M | 방치된 active는 0개라서, 좀비 정리보다는 병렬 에이전트끼리 서로를 보는 데 의미가 있다. 갱신 방식 후보는 명시적 `renew`, hook, `claude agents --json`이다 | 같은 항목의 동시 작업 충돌 사례 |
