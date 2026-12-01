@@ -281,7 +281,7 @@ agent teams의 Tasks는 팀 단위의 단기 작업 목록이다. work-tracker�
 
 ## 출처
 
-분석한 저장소와 커밋이다. 보고서마다 근거가 된 코드 위치(파일:줄)는 본문에 일부만 옮겼다.
+분석한 저장소와 커밋이다. 근거가 된 코드 위치(파일:줄)는 본문에 일부만 옮겼고, 전체는 [상세 보고서](2026-12-01-agent-memory-landscape-reports/)에 있다.
 
 - [thedotmack/claude-mem](https://github.com/thedotmack/claude-mem) v17.1.2 (`170de9d`)
 - [rohitg00/agentmemory](https://github.com/rohitg00/agentmemory) v0.9.34 (`da093fa`)
