@@ -19,6 +19,7 @@
 | [AI 코딩 에이전트 하네스 비교](workflow-tools/2026-12-09-ai-coding-agent-landscape.md) | Pi(`earendil-works/pi`)·OMP(`can1357/oh-my-pi`)와 현재 CUBRID 스택(Claude Code·agy·Herdr) 비교, C++ LSP(`clangd`)·DAP(`gdb -i dap`)·Advisor·인증 제약, FOMO 판정과 도입 우선순위. 2026-12-09 기준 |
 | [systemd 사용자 서비스 실습](systemd/2026-12-08-user-services-lab.md) | dev2에서 직접 따라 하는 user manager·유닛 파일·`Restart=`·enable·`PATH`·oneshot과 transient 유닛·linger·부팅 journal 실습 10개와 확인 문제 51개(정답 접힘). [dev2 사이트 자동 시작 구조](systemd/2026-12-08-dev2-sites-autostart.md) 해설. systemd 252 기준 |
 | [Linux 전원 제어 명령과 상태 비교](systemd/2026-12-09-linux-power-control.md) | `poweroff`·`shutdown`·`halt`·`reboot`·`systemctl suspend/hibernate/hybrid-sleep/kexec` 비교표, ACPI S0ix·S3·S4·S5 차이, 원격 SSH·스마트 플러그 안전 운영 가이드. 2026-12-09 기준 |
+| [SQLite 저널 모드와 WAL](database/2026-12-10-sqlite-journal-modes-and-wal.md) | 6가지 `journal_mode`(`DELETE`·`TRUNCATE`·`PERSIST`·`MEMORY`·`WAL`·`OFF`) 비교표, 도입 역사, Redo-only/Cache Spill 동작 원리, 체크포인트 모드와 운영 제약. 2026-12-10 기준 |
 | [TLA+와 검증 도구 비교](formal-verification/2026-11-05-model-checker-landscape.md) | TLC·Apalache·Quint·P·SPIN·Alloy·FizzBee·Veil·CBMC 비교, 15개 GitHub 저장소 통계, 보장 범위·산업 사례·AI 연동. 2026-11-05 기준 |
 | [Linux 성능 측정 도구](linux-performance/2026-10-28-linux-db-performance-survey.md) | USE·thread 상태 기반 진단 순서, 도구 비교, 호스트 오류·slab 확인, FlameGraph 생성과 실험 기록. 2026-10-28 기준 |
 | [C++·DB 성능 조사 예제](linux-performance/2026-10-28-performance-investigation-walkthrough.md) | 설명용 scan 회귀를 이용한 가설·반증·동일 완료량 비교·변경 검증, 측정 경계와 scaling 모델, 복사용 기록 양식 |
