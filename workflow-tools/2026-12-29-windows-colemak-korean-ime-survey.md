@@ -132,10 +132,11 @@ Windows TSF 입력기는 일반 실행 파일(`.exe`)이 아니라 COM 기반 **
 
 1. **아키텍처별 DLL 등록(x64 / WOW64)**: 64비트 Windows에서도 32비트 앱에서 IME가 동작하려면 `x86_64`와 `i686` DLL 모두 빌드·등록하는 패키징을 염두에 두어야 한다.
 2. **COM 스레드와 리엔트런시 안전성**: TSF 콜백은 앱 UI 스레드에서 호출되며, 편집 세션 내부에서 다시 키/포커스 이벤트가 들어올 수 있으므로 `RefCell`/락 설계와 `panic` 경계(`catch_unwind`)를 엄격히 다뤄야 한다.
-3. **`Right Alt` / `VK_HANGUL` 처리**: 키보드 하드웨어 유형(101키 Type 1 / 106키)에 따라 물리 `Right Alt`가 `VK_RMENU` 또는 `VK_HANGUL`(`0x15`)로 들어오므로 두 경로 모두 처리하고, Alt 조합 단축키(`Alt+Tab`, `Alt+F4`, `Alt+X`)와 단독 탭을 구분해야 한다. 특히 US 키보드 레이아웃에서의 `VK_RMENU` 단독 탭은 `OnTestKeyUp`이 읽기 전용 `will_handle_key_up`으로 `TRUE`를 반환해야 `OnKeyUp`이 호출되고 앱 메뉴바 포커스 활성화가 억제된다.
-4. **수정자 단축키(`Ctrl` / `Win`) 정책**: `Ctrl+C`, `Ctrl+V`, `Win+E`는 물리 QWERTY 위치로 유지할지 Colemak 위치로 리맵할지 명확한 통과 정책으로 고정한다.
-5. **재현 가능한 빌드·설치**: `cargo` 빌드와 등록/해제 스크립트(또는 인스톨러)를 함께 버전 관리해 Windows 업데이트나 PC 이전 시 동일하게 복구할 수 있게 한다.
-6. **라이선스 유의**: `rayshoo/kolemak`은 GPLv3이므로 코드를 직접 포크·이식할 경우 라이선스 의무가 승계된다. 구조만 참고해 독립적으로 Rust로 구현할 때는 클린룸 구현을 유지한다.
+3. **`Right Alt` / `VK_HANGUL` 처리**: 키보드 하드웨어 유형(101키 Type 1 / 106키)에 따라 물리 `Right Alt`가 `VK_RMENU`, `VK_HANGUL`(`0x15`), 또는 스캔코드 `0x72`/`0xe072`로 들어온다. `OnKeyUp` 유실 시 전환 상태가 영구 잠기는 sticky-latch 버그를 피하기 위해, 별도 `ralt_down` 플래그 대신 Windows 하드웨어 **`lParam` 비트 30(`is_repeat`)**으로 auto-repeat만 무시하면서 **`OnKeyDown`에서 즉시 전환**하고, `OnTestKeyUp`/`OnKeyUp`은 무상태(stateless)로 `Right Alt`/한영키 release를 항상 소비해 앱 메뉴바 포커스 이탈을 막는다. (`Left Alt`인 `0x38`/`VK_LMENU`는 그대로 통과시켜 `Alt+Tab`, `Alt+F4`, `Alt+X`를 보존한다.)
+4. **조합 중 단독 `Shift` 흡수 및 비동기 편집 폴백**: 한글 조합 중(`ㅎ` → `하` → `좋아져`)에 쌍자음(`ㅆ`, `ㄲ` 등)을 입력하려고 `Shift`를 단독으로 누르는 순간, TSF가 `VK_SHIFT`를 호스트 앱으로 통과시키면 터미널·브라우저·에디터가 활성 `ITfComposition`을 조기 종료해 `좋아져ㅆ다`처럼 받침이 분리된다. 조합 중일 때만 단독 `Shift`(`VK_SHIFT`/`VK_LSHIFT`/`VK_RSHIFT`) 키다운을 흡수(`consumed: true`, 불필요한 `EditSession` 생략)하고, `RequestEditSession`이 `TF_E_SYNCHRONOUS`를 반환하면 `TF_ES_ASYNC`로 폴백한다.
+5. **수정자 단축키(`Ctrl` / `Win`) 정책**: `Ctrl+C`, `Ctrl+V`, `Win+E`는 물리 QWERTY 위치로 유지할지 Colemak 위치로 리맵할지 명확한 통과 정책으로 고정한다.
+6. **재현 가능한 빌드·설치**: `cargo` 빌드와 등록/해제 스크립트(또는 인스톨러)를 함께 버전 관리해 Windows 업데이트나 PC 이전 시 동일하게 복구할 수 있게 한다.
+7. **라이선스 유의**: `rayshoo/kolemak`은 GPLv3이므로 코드를 직접 포크·이식할 경우 라이선스 의무가 승계된다. 구조만 참고해 독립적으로 Rust로 구현할 때는 클린룸 구현을 유지한다.
 
 ## 2차 목표(Linux / macOS) 확장 전략
 
@@ -149,7 +150,7 @@ Windows TSF 입력기는 일반 실행 파일(`.exe`)이 아니라 COM 기반 **
 
 ## 참고 링크
 
-- [vimkim/colemakp](https://github.com/vimkim/colemakp) — 기존 MSKLC 기반 Colemakp 배열 저장소
+- [vimkim/colemakp](https://github.com/vimkim/colemakp) — Colemakp v1.0.0 OS 중립 JSON SSOT 명세 저장소 (레거시 MSKLC는 `v0.1.0-msklc` 태그)
 - [vimkim/colemak-krw](https://github.com/vimkim/colemak-krw) — Rust 네이티브 Windows TSF IME 신규 저장소
 - [rayshoo/kolemak](https://github.com/rayshoo/kolemak) — C/CMake 기반 Windows TSF Colemak + 두벌식 IME 레퍼런스
 - [jtroo/kanata](https://github.com/jtroo/kanata) — 크로스플랫폼 소프트웨어 키보드 리매퍼
