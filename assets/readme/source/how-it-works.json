@@ -1,0 +1,176 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "my-docs repository layout and reading modes",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "output": "how-it-works.html",
+    "repository": {
+      "url": "https://github.com/vimkim/my-docs.git",
+      "provider": "github",
+      "revision": "c91f171b50cb9ef7166d81dbb06f0c9b3a628b08"
+    }
+  },
+  "layout": {
+    "mode": "grid"
+  },
+  "components": [
+    {
+      "id": "readme_idx",
+      "type": "frontend",
+      "icon": "doc",
+      "label": "README index",
+      "sublabel": "26 linked guides",
+      "row": 1,
+      "col": 0,
+      "sources": [
+        { "path": "README.md", "line": 1, "end_line": 38 }
+      ]
+    },
+    {
+      "id": "github_reader",
+      "type": "external",
+      "icon": "globe",
+      "label": "GitHub web",
+      "sublabel": "Renders Markdown notes",
+      "row": 0,
+      "col": 0,
+      "sources": [
+        { "path": "README.md", "line": 7, "end_line": 36 }
+      ]
+    },
+    {
+      "id": "browser_reader",
+      "type": "external",
+      "icon": "eye",
+      "label": "Local browser",
+      "sublabel": "Opens offline HTML",
+      "row": 2,
+      "col": 0,
+      "sources": [
+        { "path": "git-submodule/README.md", "line": 5, "end_line": 22 }
+      ]
+    },
+    {
+      "id": "workflow_docs",
+      "type": "backend",
+      "icon": "terminal",
+      "label": "workflow-tools/",
+      "sublabel": "29 Markdown · 2 JSON",
+      "row": 0,
+      "col": 1,
+      "sources": [
+        { "path": "workflow-tools/2026-10-27-project-shortlist.md", "line": 1, "end_line": 20 },
+        { "path": "workflow-tools/2026-12-29-windows-colemak-korean-ime-survey.md", "line": 1, "end_line": 20 }
+      ]
+    },
+    {
+      "id": "systems_docs",
+      "type": "backend",
+      "icon": "server",
+      "label": "Systems & perf",
+      "sublabel": "systemd · linux-perf · db",
+      "row": 1,
+      "col": 1,
+      "sources": [
+        { "path": "systemd/2026-12-08-user-services-lab.md", "line": 1, "end_line": 25 },
+        { "path": "linux-performance/2026-10-28-linux-db-performance-survey.md", "line": 1, "end_line": 25 },
+        { "path": "database/2026-12-10-sqlite-journal-modes-and-wal.md", "line": 1, "end_line": 25 }
+      ]
+    },
+    {
+      "id": "html_manual",
+      "type": "frontend",
+      "icon": "bookmark",
+      "label": "git-submodule/",
+      "sublabel": "Self-contained HTML",
+      "row": 2,
+      "col": 1,
+      "sources": [
+        { "path": "git-submodule/index.html", "line": 1, "end_line": 15 },
+        { "path": "git-submodule/README.md", "line": 1, "end_line": 24 }
+      ]
+    },
+    {
+      "id": "formal_docs",
+      "type": "backend",
+      "icon": "search",
+      "label": "formal-verification/",
+      "sublabel": "TLA+ · model checkers",
+      "row": 1,
+      "col": 2,
+      "sources": [
+        { "path": "formal-verification/2026-11-05-model-checker-landscape.md", "line": 1, "end_line": 25 }
+      ]
+    },
+    {
+      "id": "json_snapshots",
+      "type": "database",
+      "icon": "database",
+      "label": "JSON snapshots",
+      "sublabel": "3 dated repo captures",
+      "row": 2,
+      "col": 2,
+      "sources": [
+        { "path": "formal-verification/2026-11-05-github-tool-snapshot.json", "line": 1, "end_line": 20 },
+        { "path": "workflow-tools/2026-10-28-official-cli-mcp-comparison-assets/official-tool-catalog.json", "line": 1, "end_line": 20 }
+      ]
+    },
+    {
+      "id": "sub_reports",
+      "type": "database",
+      "icon": "doc",
+      "label": "Sub-report bundles",
+      "sublabel": "memory · remote-box",
+      "row": 0,
+      "col": 2,
+      "sources": [
+        { "path": "workflow-tools/2026-12-01-agent-memory-landscape-reports/README.md", "line": 1, "end_line": 32 },
+        { "path": "workflow-tools/2026-12-10-remote-machine-control.md", "line": 1, "end_line": 25 }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "id": "topics",
+      "kind": "region",
+      "label": "Topic directories",
+      "wraps": ["workflow_docs", "systems_docs", "html_manual"]
+    },
+    {
+      "id": "data",
+      "kind": "security-group",
+      "label": "Verification & bundles",
+      "wraps": ["formal_docs", "json_snapshots", "sub_reports"]
+    }
+  ],
+  "connections": [
+    { "id": "idx-to-workflow", "from": "readme_idx", "to": "workflow_docs", "label": "Index links", "variant": "emphasis" },
+    { "id": "idx-to-systems", "from": "readme_idx", "to": "systems_docs", "label": "Guides", "variant": "emphasis" },
+    { "id": "idx-to-html", "from": "readme_idx", "to": "html_manual", "label": "HTML guide" },
+    { "id": "gh-to-workflow", "from": "github_reader", "to": "workflow_docs", "label": "Browse online" },
+    { "id": "gh-to-systems", "from": "github_reader", "to": "systems_docs", "label": "Read labs" },
+    { "id": "browser-to-html", "from": "browser_reader", "to": "html_manual", "label": "Open offline", "variant": "emphasis" },
+    { "id": "workflow-to-bundles", "from": "workflow_docs", "to": "sub_reports", "label": "Deep-dive notes", "variant": "dashed" },
+    { "id": "formal-to-json", "from": "formal_docs", "to": "json_snapshots", "label": "API snapshot", "variant": "dashed" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "No Build Step",
+      "items": [
+        "Markdown notes render directly on GitHub or in any local editor",
+        "Dated filenames (YYYY-MM-DD-*) record survey capture dates"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Offline HTML Guide",
+      "items": [
+        "git-submodule/index.html bundles styles and scripts inline",
+        "Download and open in a browser; GitHub shows raw HTML source"
+      ]
+    }
+  ]
+}
