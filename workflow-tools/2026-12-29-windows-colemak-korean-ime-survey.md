@@ -88,12 +88,23 @@ flowchart LR
 
 최상위 앱 호환성과 장기 유지보수성을 우선해 **3번(네이티브 Windows TSF IME)**을 **Rust**로 직접 구현한다. 저장소는 [vimkim/colemak-krw](https://github.com/vimkim/colemak-krw)로 초기화했다.
 
-### 제공 프로파일
+### 확정된 4-변종(Variant) 불변 DLL 아키텍처
 
-| 프로파일 | 설명 |
-| --- | --- |
-| `colemak` | **Colemak for Korean Windows Users** — 표준 Colemak 영문 + 한글 두벌식 |
-| `colemakp` | **Colemak for Korean Windows Programmers** — [vimkim/colemakp](https://github.com/vimkim/colemakp) 규칙(숫자열 Shift 반전, `{}` ↔ `[]`) + 한글 두벌식 |
+[vimkim/colemakp](https://github.com/vimkim/colemakp) v1.0.0이 OS 비의존 단일 명세(SSOT)인 `spec/colemakp.json`을 제공하며, `colemak-krw`는 런타임 프로파일 전환이나 설정 UI 대신 **고유한 CLSID · ProfileGUID · DLL을 가진 4개의 불변(immutable) 변종**으로 빌드된다.
+
+| 변종 (`crates/variants/*`) | 출력 DLL | Windows 표시 이름 | 영문 프로파일 | CapsLock 동작 |
+| --- | --- | --- | --- | --- |
+| `colemak-capslock-unmapped` | `colemak_capslock_unmapped.dll` | `Colemak KRW` | `Profile::Colemak` | 미매핑(기본 동작 유지) |
+| `colemakp-capslock-unmapped` | `colemakp_capslock_unmapped.dll` | `Colemakp KRW` | `Profile::Colemakp` | 미매핑(기본 동작 유지, **기본 타깃**) |
+| `colemak-capslock-to-backspace` | `colemak_capslock_to_backspace.dll` | `Colemak KRW (Caps->Bksp)` | `Profile::Colemak` | `CapsLock` → `Backspace`, `Shift+CapsLock` → `CapsLock` |
+| `colemakp-capslock-to-backspace` | `colemakp_capslock_to_backspace.dll` | `Colemakp KRW (Caps->Bksp)` | `Profile::Colemakp` | `CapsLock` → `Backspace`, `Shift+CapsLock` → `CapsLock` |
+
+런타임 설정 UI 대신 변종별 CLSID + ProfileGUID + DLL 분리를 선택한 이유는 다음과 같다.
+
+- **프로세스 간 설정 동기화와 트레이 UI 제거**: TSF DLL은 모든 앱 프로세스에 개별적으로 로드되므로 레지스트리 감시, IPC, 트레이 메뉴 같은 설정 동기화 코드가 전혀 필요 없다.
+- **단일 변종 설치의 단순함**: 사용자는 원하는 조합의 DLL 하나만 등록하면 추가 설정 없이 즉시 사용할 수 있다.
+- **네이티브 `Win+Space` 전환**: 여러 변종을 함께 설치하더라도 별도 전환 UI 없이 Windows 기본 `Win+Space` 입력기 전환으로 바로 오갈 수 있다.
+- **외부 CapsLock 리매핑과 무충돌**: 기본 타깃인 `*-capslock-unmapped`는 CapsLock을 건드리지 않으므로 외부 키보드 리매퍼나 펌웨어(QMK/VIA) 설정과 충돌하지 않는다.
 
 ### TSF 아키텍처 핵심 인터페이스
 
@@ -107,30 +118,28 @@ Windows TSF 입력기는 일반 실행 파일(`.exe`)이 아니라 COM 기반 **
 
 ### 레퍼런스(`rayshoo/kolemak`) 모듈과 Rust 크레이트 구조 매핑
 
-레퍼런스의 C 모듈 구성을 참고하되, **순수 Rust로 단위 테스트 가능한 코어 로직**과 **Win32/TSF FFI 계층**을 명확히 분리한다.
+레퍼런스의 C 모듈 구성을 참고하되, **순수 Rust로 단위 테스트 가능한 코어 로직**, **공통 TSF `rlib`**, **얇은 변종별 `cdylib`**, **터미널 시뮬레이터**로 계층을 분리한다. 트레이·툴팁·런타임 설정 모듈(`tray.c`, `tooltip.c`, `settings.c`)은 불변 4-변종 DLL 설계로 대체되어 의도적으로 제외한다.
 
-| `rayshoo/kolemak` (C) | `colemak-krw` (Rust 예정 구조) | 책임 |
+| `rayshoo/kolemak` (C) | `colemak-krw` (Rust 워크스페이스) | 책임 |
 | --- | --- | --- |
-| `hangul.c` / `hangul.h` | `colemak-krw-core::hangul` | 순수 Rust 두벌식 초·중·종성 조합기 및 오토마타(unit test 대상) |
-| `keymap.c` / `keymap.h` | `colemak-krw-core::keymap` | `colemak` / `colemakp` / `qwerty` 영문·기호 매핑 및 Shift 반전 규칙 |
-| `text_service.c`, `dll_main.c`, `kolemak.def` | `colemak-krw-tsf::com` / `lib.rs` | `cdylib` export, COM `ClassFactory`, `ITfTextInputProcessorEx` 구현 |
-| `key_handler.c` | `colemak-krw-tsf::key_sink` | `ITfKeyEventSink` 구현, `Right Alt`/`VK_HANGUL` 전환, 단축키 통과 정책 |
-| `edit_session.c` | `colemak-krw-tsf::edit_session` | `ITfEditSession` 및 `ITfComposition` 텍스트 커밋·조합 갱신 |
-| `langbar.c`, `tray.c`, `tooltip.c` | `colemak-krw-tsf::ui` | Language Bar 항목(`A`/`가`), 트레이 메뉴, 설정 UI |
-| `settings.c` / `settings.h` | `colemak-krw-tsf::settings` | 프로파일 선택(`colemak` / `colemakp`), 단축키/CapsLock 옵션 영속화 |
+| `hangul.c`, `keymap.c` | `crates/colemak-krw-core` | `build.rs`가 `spec/colemakp.json` v1.0.0에서 키맵 생성, `keymap`, `hangul`, `engine`(`will_handle_key_down` / `will_handle_key_up` 포함) |
+| `text_service.c`, `key_handler.c`, `edit_session.c`, `langbar.c` | `crates/colemak-krw-tsf` | 공통 `rlib`: `VariantSpec`, `export_tsf_variant!` 매크로, `ITfTextInputProcessorEx`, `ITfKeyEventSink`, `ITfEditSession`, `A`/`가`를 표시하는 `ITfLangBarItemButton` |
+| `dll_main.c`, `kolemak.def` | `crates/variants/*` | 4개의 얇은 `cdylib` 크레이트(각 변종의 CLSID · ProfileGUID · `VariantSpec`만 선언) |
+| *(해당 없음)* | `crates/colemak-krw-cli` | 터미널 키맵 검사기 및 타이핑 시뮬레이터 |
+| `tray.c`, `tooltip.c`, `settings.c` | *(불변 DLL 구조로 대체)* | 런타임 설정 UI·프로세스 간 동기화 없이 변종 선택 및 `Win+Space`로 단순화 |
 
 ### 구현 시 주요 주의점
 
 1. **아키텍처별 DLL 등록(x64 / WOW64)**: 64비트 Windows에서도 32비트 앱에서 IME가 동작하려면 `x86_64`와 `i686` DLL 모두 빌드·등록하는 패키징을 염두에 두어야 한다.
 2. **COM 스레드와 리엔트런시 안전성**: TSF 콜백은 앱 UI 스레드에서 호출되며, 편집 세션 내부에서 다시 키/포커스 이벤트가 들어올 수 있으므로 `RefCell`/락 설계와 `panic` 경계(`catch_unwind`)를 엄격히 다뤄야 한다.
-3. **`Right Alt` / `VK_HANGUL` 처리**: 키보드 하드웨어 유형(101키 Type 1 / 106키)에 따라 물리 `Right Alt`가 `VK_RMENU` 또는 `VK_HANGUL`(`0x15`)로 들어오므로 두 경로 모두 처리하고, Alt 조합 단축키(`Alt+Tab`, `Alt+F4`, `Alt+X`)와 단독 탭을 구분해야 한다.
-4. **수정자 단축키(`Ctrl` / `Win`) 정책**: `Ctrl+C`, `Ctrl+V`, `Win+E`를 물리 QWERTY 위치로 유지할지, Colemak 위치로 리맵할지 설정 옵션으로 분리한다.
+3. **`Right Alt` / `VK_HANGUL` 처리**: 키보드 하드웨어 유형(101키 Type 1 / 106키)에 따라 물리 `Right Alt`가 `VK_RMENU` 또는 `VK_HANGUL`(`0x15`)로 들어오므로 두 경로 모두 처리하고, Alt 조합 단축키(`Alt+Tab`, `Alt+F4`, `Alt+X`)와 단독 탭을 구분해야 한다. 특히 US 키보드 레이아웃에서의 `VK_RMENU` 단독 탭은 `OnTestKeyUp`이 읽기 전용 `will_handle_key_up`으로 `TRUE`를 반환해야 `OnKeyUp`이 호출되고 앱 메뉴바 포커스 활성화가 억제된다.
+4. **수정자 단축키(`Ctrl` / `Win`) 정책**: `Ctrl+C`, `Ctrl+V`, `Win+E`는 물리 QWERTY 위치로 유지할지 Colemak 위치로 리맵할지 명확한 통과 정책으로 고정한다.
 5. **재현 가능한 빌드·설치**: `cargo` 빌드와 등록/해제 스크립트(또는 인스톨러)를 함께 버전 관리해 Windows 업데이트나 PC 이전 시 동일하게 복구할 수 있게 한다.
 6. **라이선스 유의**: `rayshoo/kolemak`은 GPLv3이므로 코드를 직접 포크·이식할 경우 라이선스 의무가 승계된다. 구조만 참고해 독립적으로 Rust로 구현할 때는 클린룸 구현을 유지한다.
 
 ## 2차 목표(Linux / macOS) 확장 전략
 
-1차 목표가 안정화된 뒤에는 `colemak` / `colemakp` 키 매핑을 **단일 명세(SSOT: TOML/JSON 등)**로 추상화해 문서(SVG 다이어그램 포함)와 OS별 설정을 함께 생성하는 방향을 취한다.
+1차 목표가 안정화된 뒤에는 [vimkim/colemakp](https://github.com/vimkim/colemakp) v1.0.0의 `spec/colemakp.json`을 **단일 명세(SSOT)**로 삼아 문서(SVG 다이어그램 포함)와 OS별 설정을 함께 생성하는 방향을 취한다.
 
 | 플랫폼 | 권장 스택 | 한영 전환 방식 |
 | --- | --- | --- |
